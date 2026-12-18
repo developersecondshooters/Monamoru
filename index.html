@@ -30,6 +30,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .how{text-align:left;margin-top:10px}.how summary{font-weight:900;cursor:pointer;margin-bottom:8px}
 .lb{list-style:none;margin:6px 0 4px;padding:0;text-align:left;max-height:42vh;overflow:auto}.lb li{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;padding:7px 8px;border-radius:10px;font-size:14px}
 .lb li:nth-child(odd){background:#f6e2bd}.lb li.you{background:#ffd36a;box-shadow:0 0 0 2px #3a2414}.lb .r{font-weight:900;text-align:center}.lb .s{font-weight:900;color:#c9462b}.lb .d{font-size:11.5px;color:#6b4a2e;display:block}.lb li.muted{display:block;text-align:center;background:none}
+.mine{font-weight:900;font-size:14px;margin:4px 0;color:#3a2414}.mine:empty{display:none}
 .result{font-weight:900;font-size:15px;margin:2px 0 6px}.iglink{display:block;margin-top:10px;font-weight:700;color:#c9462b}
 .rules{list-style:none;margin:0 0 14px;padding:0;text-align:left}
 .rules li{display:flex;gap:10px;align-items:flex-start;margin:0 0 8px;font-size:14.5px;line-height:1.35}
@@ -93,6 +94,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
     <div class="stats"><div class="stat">Fette<b id="wSl">0</b></div><div class="stat">Tempo<b id="wTi">0</b></div><div class="stat">Punti<b id="wPt">0</b></div></div>
     <div class="result" id="wRes">Salvo il punteggio…</div>
     <ol class="lb" id="wLb"></ol>
+    <div class="row"><button class="btn" id="shareStory">📸 Condividi nelle storie</button></div>
+    <div class="row"><button class="btn alt" id="challenge">⚔️ Sfida un amico</button></div>
+    <div class="hint" id="shareMsg" style="text-align:center"></div>
     <div class="row"><button class="btn alt" id="again1">↻ Rigioca</button><button class="btn" id="lbBtn2">🏆 Classifica</button></div>
     <a class="iglink ig" href="https://www.instagram.com/monamour.ristorante.pizzeria/">Seguici su Instagram</a>
   </div>
@@ -113,6 +117,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
     <h2>🏆 Classifica</h2>
     <div class="sub" id="bInfo">Fino al 27 dicembre · 🥇 30% · 🥈 20% · 🥉 10% di sconto</div>
     <ol class="lb" id="bLb"><li class="muted">Carico…</li></ol>
+    <div class="mine" id="bMine"></div>
     <button class="btn" id="bClose">Chiudi</button>
   </div>
 </div>
@@ -248,6 +253,7 @@ function step(dt){
  const jHeld=K.j||K.jt,jPressed=jHeld&&!jPrev;jPrev=jHeld;
  if(jPressed)P.buf=.13;else P.buf=Math.max(0,P.buf-dt);
  const dir=(K.r?1:0)-(K.l?1:0);
+ if(state==='count'){const before=Math.ceil(countT);countT-=dt;const after=Math.ceil(countT);if(after!==before&&after>0)tone(660,.12,'square',.06);if(countT<=0){state='play';time=0;tone(1320,.25,'square',.07)}return}
  if(state!=='play'){if(won){P.vx=Math.min(RUN*.6,P.vx+20*dt);P.face=1}else return}
  else{
   if(dir){P.vx+=dir*(P.on?ACC:AIRACC)*dt;P.face=dir;P.vx=Math.max(-RUN,Math.min(RUN,P.vx))}
@@ -428,7 +434,7 @@ function npcText(n){
 function drawNPCs(){for(const n of NPCS){const X=sx(n.x),Y=sy(GT);if(X<-TS*4||X>VW+TS*4)continue;drawFrame(n.k,Math.floor(time*n.fps+n.x),X,Y,n.face)}}
 function drawBubbles(){
  for(const n of NPCS){const d=Math.abs(P.x+P.w/2-n.x);if(n.k==='eleonora'&&won){if(winT<1.3)continue}else if(d>4.2)continue;const X=sx(n.x),Y=sy(GT-AH[n.k]*.92);bubble(X,Y,npcText(n),TS)}
- if(state==='play'&&time<3.2&&!won)bubble(sx(P.x+P.w/2),sy(P.y-.55),'Fate largo a sua maestà!',TS);
+ if((state==='count'||state==='play'&&time<2.5)&&!won)bubble(sx(P.x+P.w/2),sy(P.y-.55),'Fate largo a sua maestà!',TS);
  if(won&&winT<1.3)bubble(sx(P.x+P.w/2),sy(P.y-.55),'Uè! Uè!',TS);
  if(phoneT>0)bubble(sx(P.x+P.w/2),sy(P.y-.55),'Il telefono di mamma! +10 🍕',TS)}
 let phoneT=0;
@@ -457,6 +463,7 @@ function xtree(X,Y,h,lit){ctx.fillStyle='#5a3a22';ctx.fillRect(X-h*.05,Y-h*.14,h
  if(lit)for(let i=0;i<9;i++){const a=i*2.4,r=h*(.08+(i%3)*.08),yy=Y-h*(.2+(i%5)*.13);ctx.fillStyle=['#ff4d4d','#ffd36a','#4dd2ff'][(i+Math.floor(time*3))%3];ctx.beginPath();ctx.arc(X+Math.sin(a)*r*.9,yy,h*.025,0,7);ctx.fill()}
  ctx.fillStyle=lit?'#ffd36a':'#c9b37a';ctx.save();ctx.translate(X,Y-h*.86);ctx.beginPath();for(let i=0;i<10;i++){const r=i%2?h*.025:h*.06,a=i*Math.PI/5-Math.PI/2;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.fill();ctx.restore()}
 function checkpointDraw(cp){const X=sx(cp.x+.5),Y=sy(cp.y);if(X<-TS*2||X>VW+TS*2)return;xtree(X,Y,TS*2.2,cp.on)}
+function drawCount(){if(state!=='count')return;const n=Math.ceil(countT),txt=n>0?String(n):'VIA!',k=1-(countT%1);ctx.save();ctx.translate(VW/2,WORLD_BOT*.42);const sc=1+.35*(1-k);ctx.scale(sc,sc);ctx.font=`900 ${Math.round(Math.min(120,VW*.3))}px "Arial Rounded MT Bold","Trebuchet MS",Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=10;ctx.strokeStyle='#3a2414';ctx.strokeText(txt,0,0);ctx.fillStyle='#ffd36a';ctx.fillText(txt,0,0);ctx.restore()}
 function draw(){
  // camera
  const target=Math.max(0,Math.min(W-VW/TS,P.x+P.w/2-VW/TS*.3));cam+= (target-cam)*Math.min(1,.12);if(state==='menu')cam=0;
@@ -490,7 +497,8 @@ function draw(){
   ctx.fillStyle='#fff6e6';rr(10,top,VW-74,44,22);ctx.fill();ctx.strokeStyle='#3a2414';ctx.lineWidth=2;ctx.stroke();
   for(let i=0;i<3;i++)heart(32+i*26,top+23,9,i<P.hearts?'#e2342b':'#d9c7ad');
   slice(118,top+22,24);ctx.fillStyle='#3a2414';ctx.fillText(String(slices),134,top+23);
-  const prog=Math.min(1,P.x/finishX),bx=180,bw=Math.max(40,VW-74-bx-4);ctx.fillStyle='#f0dfc0';rr(bx,top+17,bw,12,6);ctx.fill();ctx.fillStyle='#c9462b';rr(bx,top+17,Math.max(12,bw*prog),12,6);ctx.fill();
+  const tt=state==='count'?0:(won?finishT:time);ctx.fillStyle='#3a2414';ctx.font=`900 ${Math.round(Math.min(19,VW*.048))}px "Arial Rounded MT Bold","Trebuchet MS",Arial`;ctx.fillText(Math.floor(tt/60)+':'+String(Math.floor(tt%60)).padStart(2,'0')+'.'+Math.floor(tt*10%10),176,top+23);
+  const prog=Math.min(1,P.x/finishX),bx=248,bw=Math.max(30,VW-74-bx-4);ctx.fillStyle='#f0dfc0';rr(bx,top+17,bw,12,6);ctx.fill();ctx.fillStyle='#c9462b';rr(bx,top+17,Math.max(12,bw*prog),12,6);ctx.fill();
   ctx.fillStyle='#ffc928';ctx.beginPath();ctx.arc(bx+bw*prog,top+23,7,0,7);ctx.fill();ctx.strokeStyle='#3a2414';ctx.lineWidth=2;ctx.stroke()}
 }
 
@@ -525,7 +533,7 @@ async function register(){const n=$('nick').value.trim(),ig=$('ig').value.trim()
  try{const d=await rpc('register_player',{p_nick:n,p_instagram:ig,p_consent:true});me={id:d.player_id,secret:d.secret,nickname:d.nickname};try{localStorage.setItem('rm_player',JSON.stringify(me))}catch(_){}renderMe();return true}
  catch(e){if(/nickname_taken/.test(e.message))err.textContent='Questo nickname è già preso, scegline un altro.';else{err.textContent='Classifica non raggiungibile da qui: apri il gioco dal suo link online per partecipare.';$('offline').classList.remove('hide')}renderMe();return false}
  finally{$('go').disabled=false}}
-function start(){ac();reset();$('start').classList.add('hide');$('win').classList.add('hide');$('over').classList.add('hide');$('board').classList.add('hide');state='play';finishT=0;runId=null;lastResult=null;
+function start(){ac();reset();$('start').classList.add('hide');$('win').classList.add('hide');$('over').classList.add('hide');$('board').classList.add('hide');state='count';countT=3;finishT=0;runId=null;lastResult=null;
  runP=me?rpc('start_run',{p_player:me.id,p_secret:me.secret}).then(id=>runId=id).catch(e=>{runId=null;if(/bad_player/.test(e.message)){me=null;try{localStorage.removeItem('rm_player')}catch(_){}}}):Promise.resolve()}
 function submitRun(){const sl=slices,tm=Math.round(finishT*1000);lastResult=(async()=>{await runP;if(!me||!runId)return {ok:false,reason:'no_run'};
  try{return await rpc('finish_run',{p_run:runId,p_secret:me.secret,p_slices:sl,p_time_ms:tm})}catch(e){return {ok:false,reason:'net'}}})()}
@@ -536,12 +544,46 @@ async function showWin(){$('win').dataset.shown='1';const pts=Math.max(0,slices*
  $('wSl').textContent=slices;$('wTi').textContent=fmtT(finishT*1000);$('wPt').textContent=pts;$('wLb').innerHTML='';$('wRes').textContent='Salvo il punteggio…';$('win').classList.remove('hide');
  const res=await(lastResult||Promise.resolve({ok:false,reason:'no_run'}));
  const msg={contest_closed:'La gara è chiusa: grazie per aver giocato!',no_run:'Punteggio non salvato: serve la connessione a internet.',net:'Punteggio non salvato: problema di connessione.',too_fast:'Punteggio non valido.',time_mismatch:'Punteggio non valido.',slices_out_of_range:'Punteggio non valido.',stale_run:'Partita scaduta: rigioca per entrare in classifica.'};
- if(res.ok)$('wRes').textContent=(res.score<res.best?`Record personale ${res.best} punti · `:'')+`Sei ${res.rank}° in classifica!`;else $('wRes').textContent=msg[res.reason]||'Punteggio non salvato.';
+ lastRank=res.ok?res.rank:null;$('shareMsg').textContent='';if(res.ok)$('wRes').textContent=(res.score<res.best?`Record personale ${res.best} punti · `:'')+`Sei ${res.rank}° in classifica!`;else $('wRes').textContent=msg[res.reason]||'Punteggio non salvato.';
  try{const rows=await rpc('get_leaderboard',{p_limit:5});$('wLb').innerHTML=lbRows(rows,me&&me.nickname)}catch(_){}}
 async function showBoard(){$('board').classList.remove('hide');$('bLb').innerHTML='<li class="muted">Carico…</li>';
  try{const [rows,info]=await Promise.all([rpc('get_leaderboard',{p_limit:50}),rpc('contest_info',{})]);
   $('bInfo').textContent=info&&info.closed?'Gara chiusa! I primi 3 riceveranno un messaggio su Instagram: dal 28 dicembre mostralo alla cassa per lo sconto.':'Fino al 27 dicembre · 🥇 30% · 🥈 20% · 🥉 10% di sconto';
-  $('bLb').innerHTML=lbRows(rows,me&&me.nickname)}catch(_){$('bLb').innerHTML='<li class="muted">Classifica non disponibile ora, riprova tra poco.</li>'}}
+  $('bLb').innerHTML=lbRows(rows,me&&me.nickname);$('bMine').textContent='';
+  if(me&&!rows.some(r=>r.nickname===me.nickname)){try{const m=await rpc('get_my_rank',{p_player:me.id});$('bMine').textContent=m&&m.rank?`La tua posizione: ${m.rank}° su ${m.total} · ${m.score} punti`:'Non sei ancora in classifica: arriva fino alla pizzeria!'}catch(_){}}
+ }catch(_){$('bLb').innerHTML='<li class="muted">Classifica non disponibile ora, riprova tra poco.</li>'}}
+
+/* ================= CONDIVISIONE ================= */
+const GAME_URL='https://developersecondshooters.github.io/Monamoru/';
+let lastRank=null;
+function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+window.storyBlobT=()=>storyBlob();async function storyBlob(){const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#6fa8dc');g.addColorStop(.55,'#b9d9ef');g.addColorStop(1,'#ffffff');x.fillStyle=g;x.fillRect(0,0,W,H);
+ const mt=(col,base,amp,seed)=>{x.fillStyle=col;x.beginPath();x.moveTo(0,H);for(let i=0;i<=W;i+=20){const h=amp*(.6+.4*Math.abs(Math.sin(i/170+seed))+.2*Math.sin(i/60+seed));x.lineTo(i,base-h)}x.lineTo(W,H);x.fill()};
+ mt('#9bb3cf',1250,520,1);mt('#7f9cbd',1350,380,3);x.fillStyle='#fff';x.fillRect(0,1450,W,H-1450);
+ x.fillStyle='rgba(255,255,255,.9)';for(let i=0;i<140;i++){x.beginPath();x.arc(Math.random()*W,Math.random()*H,2+Math.random()*6,0,7);x.fill()}
+ const logo=await loadImg(document.querySelector('#start .logo').src),art=await loadImg(document.querySelector('#win .art').src);
+ x.textAlign='center';x.textBaseline='middle';
+ if(logo){x.save();x.beginPath();x.arc(W/2,230,130,0,7);x.fillStyle='#1b1f14';x.fill();x.clip();x.drawImage(logo,W/2-130,100,260,260);x.restore()}
+ x.font='900 96px "Arial Rounded MT Bold","Trebuchet MS",Arial';x.lineWidth=14;x.strokeStyle='#3a2414';x.fillStyle='#ffd36a';x.strokeText('Re Migio Pizza Run',W/2,450);x.fillText('Re Migio Pizza Run',W/2,450);
+ x.fillStyle='#fff6e6';x.beginPath();x.roundRect(90,540,W-180,900,50);x.fill();x.lineWidth=8;x.stroke();
+ if(art){const s=Math.min(420/art.width,420/art.height);x.drawImage(art,W/2-art.width*s/2,580,art.width*s,art.height*s)}
+ x.fillStyle='#3a2414';x.font='900 64px "Arial Rounded MT Bold","Trebuchet MS",Arial';x.fillText(me?me.nickname:'Re Migio',W/2,1060);
+ x.fillStyle='#c9462b';x.font='900 150px "Arial Rounded MT Bold","Trebuchet MS",Arial';x.fillText($('wPt').textContent+' punti',W/2,1200);
+ x.fillStyle='#3a2414';x.font='700 52px "Trebuchet MS",Arial';x.fillText(`🍕 ${$('wSl').textContent} fette · ⏱ ${$('wTi').textContent}`,W/2,1320);
+ if(lastRank){x.font='900 58px "Arial Rounded MT Bold","Trebuchet MS",Arial';x.fillStyle='#2e7d32';x.fillText(`${lastRank}° in classifica`,W/2,1395)}
+ x.fillStyle='#c9462b';x.beginPath();x.roundRect(120,1520,W-240,140,70);x.fill();x.fillStyle='#fff';x.font='900 64px "Arial Rounded MT Bold","Trebuchet MS",Arial';x.fillText('Riesci a battermi?',W/2,1590);
+ x.fillStyle='#3a2414';x.font='700 40px "Trebuchet MS",Arial';x.fillText('Gara di Natale fino al 27 dicembre · sconti fino al 30%',W/2,1730);
+ x.font='900 44px "Trebuchet MS",Arial';x.fillText('Pizzeria Monamour · Lana',W/2,1800);x.font='700 34px "Trebuchet MS",Arial';x.fillText(GAME_URL.replace('https://',''),W/2,1860);
+ return await new Promise(r=>c.toBlob(r,'image/png'))}
+$('shareStory').onclick=async()=>{const m=$('shareMsg');m.textContent='Preparo l\'immagine…';
+ try{const b=await storyBlob(),f=new File([b],'re-migio-pizza-run.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Re Migio Pizza Run',text:'Riesci a battermi? '+GAME_URL});m.textContent='Scegli Instagram e pubblicala nella storia, tagga @monamour.ristorante.pizzeria!'}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='re-migio-pizza-run.png';document.body.appendChild(a);a.click();a.remove();m.textContent='Immagine scaricata: caricala nella tua storia Instagram!'}}
+ catch(e){m.textContent=e&&e.name==='AbortError'?'':'Non sono riuscito a condividere, riprova.'}};
+$('challenge').onclick=async()=>{const m=$('shareMsg'),t=`Ho fatto ${$('wPt').textContent} punti a Re Migio Pizza Run 🍕👑 Riesci a battermi? In palio sconti da Monamour!`;
+ try{if(navigator.share){await navigator.share({title:'Re Migio Pizza Run',text:t,url:GAME_URL});return}await navigator.clipboard.writeText(t+' '+GAME_URL);m.textContent='Messaggio copiato: incollalo a chi vuoi sfidare!'}
+ catch(e){if(!(e&&e.name==='AbortError'))m.textContent='Copia questo link: '+GAME_URL}};
 $('go').onclick=async()=>{ac();if(!me){if(!await register())return}start()};
 $('again1').onclick=start;$('again2').onclick=start;$('offline').onclick=()=>{ac();start()};
 for(const id of['lbBtn1','lbBtn2','lbBtn3'])$(id).onclick=showBoard;
@@ -551,7 +593,8 @@ document.querySelectorAll('.ov').forEach(o=>['pointerdown','touchstart'].forEach
 
 /* ================= LOOP ================= */
 let last=performance.now(),acc=0;const DT=1/120;
-function frame(now){const d=Math.min(.05,(now-last)/1000);last=now;if(!document.hidden){acc+=d;while(acc>=DT){step(DT);acc-=DT}}draw();requestAnimationFrame(frame)}
+let countT=0;
+function frame(now){const d=Math.min(.05,(now-last)/1000);last=now;if(!document.hidden){acc+=d;while(acc>=DT){step(DT);acc-=DT}}draw();drawCount();requestAnimationFrame(frame)}
 document.addEventListener('visibilitychange',()=>{last=performance.now();if(A){document.hidden?A.suspend():A.resume()}});
 window.__RM={movers,draw,snap:()=>{for(let i=0;i<60;i++)draw()},P,ents,coins,G,get state(){return state},start,step:(n,inp)=>{for(let i=0;i<n;i++){if(inp)Object.assign(K,inp(P));step(DT)}draw()},finishX,checkpoints};
 requestAnimationFrame(frame);
