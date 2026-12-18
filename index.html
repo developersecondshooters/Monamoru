@@ -500,7 +500,7 @@ function reset(){
 const ORIG=G.map(r=>r.slice()),ORIG_E=JSON.stringify(ents),ORIG_C=JSON.stringify(coins),ORIG_M=JSON.stringify(movers);
 function build(){for(let y=0;y<H;y++)G[y]=ORIG[y].slice();ents.splice(0,ents.length,...JSON.parse(ORIG_E));coins.splice(0,coins.length,...JSON.parse(ORIG_C));movers.splice(0,movers.length,...JSON.parse(ORIG_M));for(const c of checkpoints)c.on=false}
 /* ================= CLASSIFICA (Supabase) ================= */
-const SB_URL='https://wcojmxnimsrlcheswqdj.supabase.co',SB_KEY='sb_publishable_02zrlTQlSE0BEruRnQBZEA_Lm9AM_uQ';
+const SB_URL='https://wcojmxnimsrlcheswqdj.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indjb2pteG5pbXNybGNoZXN3cWRqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MjM0NDMsImV4cCI6MjExMzE5OTQ0M30.kM1xUC5yVYAeUBruWV6k2iaX29NBJv5vORlgUG064Zc';
 let finishT=0,runId=null,runP=null,lastResult=null;
 let me=null;try{me=JSON.parse(localStorage.getItem('rm_player')||'null')}catch(_){}
 async function rpc(fn,args){const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
