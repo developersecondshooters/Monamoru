@@ -33,7 +33,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .err{color:#c9462b;font-weight:700;font-size:13px;min-height:1em}.me{font-weight:700;margin:6px 0}.me a{color:#c9462b}.hide{display:none!important}
 .ver{font-size:11px;color:#8a6a4a;margin-top:6px}
 .how{text-align:left;margin-top:10px}.how summary{font-weight:900;cursor:pointer;margin-bottom:8px}
-.lb{list-style:none;margin:6px 0 4px;padding:0;text-align:left;max-height:42vh;overflow:auto}.lb li{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;padding:7px 8px;border-radius:10px;font-size:14px}
+.lb{list-style:none;margin:6px 0 4px;padding:3px;text-align:left;max-height:42vh;overflow:auto}.lb li{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;padding:7px 8px;border-radius:10px;font-size:14px}
 .lb li:nth-child(odd){background:#f6e2bd}.lb li.you{background:#ffd36a;box-shadow:0 0 0 2px #3a2414}.lb .r{font-weight:900;text-align:center}.lb .s{font-weight:900;color:#c9462b}.lb .d{font-size:11.5px;color:#6b4a2e;display:block}.lb li.muted{display:block;text-align:center;background:none}
 .mine{font-weight:900;font-size:14px;margin:4px 0;color:#3a2414}.mine:empty{display:none}
 .result{font-weight:900;font-size:15px;margin:2px 0 6px}.iglink{display:block;margin-top:10px;font-weight:700;color:#c9462b}
@@ -78,7 +78,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     <div id="me" class="me hide">Giochi come <b id="meNick"></b> · <a href="#" id="change">cambia</a></div>
     <button class="btn" id="go">Iscriviti e gioca!</button>
     <div class="row2"><button class="btn alt" id="lbBtn1">🏆 Classifica</button><button class="btn alt" id="rulesBtn">📜 Regole</button></div>
-    <div class="ver">versione 6 · 18/12</div>
+    <div class="ver">versione 7 · 18/12</div>
   </div>
 </div>
 
@@ -126,7 +126,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <div class="ov hide" id="board">
   <div class="card">
     <h2>🏆 Classifica</h2>
-    <div class="sub" id="bInfo">Fino al 27 dicembre · 🥇 30% · 🥈 20% · 🥉 10% di sconto</div>
+    <div class="sub" id="bInfo">Si chiude il 27 dicembre alle 23:59</div>
     <ol class="lb" id="bLb"><li class="muted">Carico…</li></ol>
     <div class="mine" id="bMine"></div>
     <button class="btn" id="bClose">Chiudi</button>
@@ -547,7 +547,7 @@ async function register(){const n=$('nick').value.trim(),ig=$('ig').value.trim()
  try{const d=await rpc('register_player',{p_nick:n,p_instagram:ig,p_consent:true});me={id:d.player_id,secret:d.secret,nickname:d.nickname};try{localStorage.setItem('rm_player',JSON.stringify(me))}catch(_){}renderMe();return true}
  catch(e){if(/nickname_taken/.test(e.message))err.textContent='Questo nickname è già preso, scegline un altro.';else{err.textContent='Classifica non raggiungibile da qui: apri il gioco dal suo link online per partecipare.';$('offline').classList.remove('hide')}renderMe();return false}
  finally{$('go').disabled=false}}
-function start(){ac();reset();$('start').classList.add('hide');$('win').classList.add('hide');$('over').classList.add('hide');$('board').classList.add('hide');state='count';countT=3;finishT=0;runId=null;lastResult=null;
+function start(){ac();reset();$('start').classList.add('hide');$('win').classList.add('hide');$('over').classList.add('hide');$('board').classList.add('hide');$('rules').classList.add('hide');under=[];state='count';countT=3;finishT=0;runId=null;lastResult=null;
  runP=me?rpc('start_run',{p_player:me.id,p_secret:me.secret}).then(id=>runId=id).catch(e=>{runId=null;if(/bad_player/.test(e.message)){me=null;try{localStorage.removeItem('rm_player')}catch(_){}}}):Promise.resolve()}
 function submitRun(){const sl=slices,tm=Math.round(finishT*1000);lastResult=(async()=>{await runP;if(!me||!runId)return {ok:false,reason:'no_run'};
  try{return await rpc('finish_run',{p_run:runId,p_secret:me.secret,p_slices:sl,p_time_ms:tm})}catch(e){return {ok:false,reason:'net'}}})()}
@@ -560,9 +560,11 @@ async function showWin(){$('win').dataset.shown='1';const pts=Math.max(0,slices*
  const msg={contest_closed:'La gara è chiusa: grazie per aver giocato!',no_run:'Punteggio non salvato: serve la connessione a internet.',net:'Punteggio non salvato: problema di connessione.',too_fast:'Punteggio non valido.',time_mismatch:'Punteggio non valido.',slices_out_of_range:'Punteggio non valido.',stale_run:'Partita scaduta: rigioca per entrare in classifica.'};
  lastRank=res.ok?res.rank:null;$('shareMsg').textContent='';if(res.ok)$('wRes').textContent=(res.score<res.best?`Record personale ${res.best} punti · `:'')+`Sei ${res.rank}° in classifica!`;else $('wRes').textContent=msg[res.reason]||'Punteggio non salvato.';
  try{const rows=await rpc('get_leaderboard',{p_limit:5});$('wLb').innerHTML=lbRows(rows,me&&me.nickname)}catch(_){}}
-async function showBoard(){$('board').classList.remove('hide');$('bLb').innerHTML='<li class="muted">Carico…</li>';
+let under=[];function openTop(id){under=['start','win','over'].filter(k=>!$(k).classList.contains('hide'));under.forEach(k=>$(k).classList.add('hide'));$(id).classList.remove('hide')}
+function closeTop(id){$(id).classList.add('hide');under.forEach(k=>$(k).classList.remove('hide'));under=[]}
+async function showBoard(){openTop('board');$('bLb').innerHTML='<li class="muted">Carico…</li>';
  try{const [rows,info]=await Promise.all([rpc('get_leaderboard',{p_limit:50}),rpc('contest_info',{})]);
-  $('bInfo').textContent=info&&info.closed?'Gara chiusa! I primi 3 riceveranno un messaggio su Instagram: dal 28 dicembre mostralo alla cassa per lo sconto.':'Fino al 27 dicembre · 🥇 30% · 🥈 20% · 🥉 10% di sconto';
+  $('bInfo').textContent=info&&info.closed?'Gara chiusa! I primi 3 riceveranno un messaggio su Instagram: dal 28 dicembre mostralo alla cassa per lo sconto.':'Si chiude il 27 dicembre alle 23:59';
   $('bLb').innerHTML=lbRows(rows,me&&me.nickname);$('bMine').textContent='';
   if(me&&!rows.some(r=>r.nickname===me.nickname)){try{const m=await rpc('get_my_rank',{p_player:me.id});$('bMine').textContent=m&&m.rank?`La tua posizione: ${m.rank}° su ${m.total} · ${m.score} punti`:'Non sei ancora in classifica: arriva fino alla pizzeria!'}catch(_){}}
  }catch(_){$('bLb').innerHTML='<li class="muted">Classifica non disponibile ora, riprova tra poco.</li>'}}
@@ -601,8 +603,8 @@ $('challenge').onclick=async()=>{const m=$('shareMsg'),t=`Ho fatto ${$('wPt').te
 $('go').onclick=async()=>{ac();if(!me){if(!await register())return}start()};
 $('again1').onclick=start;$('again2').onclick=start;$('offline').onclick=()=>{ac();start()};
 for(const id of['lbBtn1','lbBtn2','lbBtn3'])$(id).onclick=showBoard;
-$('rulesBtn').onclick=()=>$('rules').classList.remove('hide');$('rulesClose').onclick=()=>$('rules').classList.add('hide');document.querySelectorAll('.rulesLink').forEach(l=>l.onclick=e=>{e.preventDefault();$('rules').classList.remove('hide')});
-$('bClose').onclick=()=>$('board').classList.add('hide');
+$('rulesBtn').onclick=()=>openTop('rules');$('rulesClose').onclick=()=>closeTop('rules');document.querySelectorAll('.rulesLink').forEach(l=>l.onclick=e=>{e.preventDefault();openTop('rules')});
+$('bClose').onclick=()=>closeTop('board');
 document.querySelectorAll('button.ig').forEach(b=>b.onclick=e=>{e.stopPropagation();try{window.open(IG,'_blank')||(location.href=IG)}catch(_){location.href=IG}});
 document.querySelectorAll('.ov').forEach(o=>['pointerdown','touchstart'].forEach(t=>o.addEventListener(t,e=>e.stopPropagation())));
 
